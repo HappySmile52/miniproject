@@ -19,6 +19,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
 import org.json.JSONObject;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -51,6 +52,9 @@ public class main_controller {
 	private final String KAKAO_REST_KEY = "b5a2f4f5a5bf678416c41fb0aa12233e";
 	private final String KAKAO_SECRET = "FacgNwRoNSMbwzggHzSU8cVg5HkKp2rb";
 	private final String KAKAO_REDIRECT = "http://localhost:8080/miniproject/realty/kakao_login.do";
+	
+	// 비밀번호 암호화 (BCrypt)
+	private final BCryptPasswordEncoder pw_encoder = new BCryptPasswordEncoder();
 	
 	PrintWriter pw = null;
 	
@@ -132,6 +136,8 @@ public class main_controller {
 		try {
 			this.pw = res.getWriter();
 			
+			dto.setMpass(this.pw_encoder.encode(dto.getMpass()));	// 비밀번호 암호화
+			
 			int result = this.mem_dao.insert_mem(dto);
 			
 			if(result > 0) {
@@ -173,9 +179,12 @@ public class main_controller {
 		
 		try {
 			this.pw = res.getWriter();
-			membership_DTO member = this.mem_dao.login_mem(dto);
 			
-			if(member != null) {	// 로그인 성공
+			// 이메일로 회원 조회 -> 비밀번호는 BCrypt로 비교
+			membership_DTO member = this.mem_dao.select_mem_email(lemail);
+			
+			if(member != null && this.pw_encoder.matches(lpass, member.getMpass())) {
+				// 로그인 성공 -> 세션 저장
 				session.setAttribute("memail", member.getMemail());
 				session.setAttribute("mname", member.getMname());
 				session.setAttribute("mtel", member.getMtel());
@@ -388,7 +397,7 @@ public class main_controller {
 			
 			membership_DTO dto = new membership_DTO();
 			dto.setMemail(memail);
-			dto.setMpass(mpass);
+			dto.setMpass(this.pw_encoder.encode(mpass));	// 비밀번호 암호화
 			
 			int result = this.mem_dao.passwd_update(dto);
 			
