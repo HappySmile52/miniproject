@@ -49,12 +49,15 @@
 	text-align: center;
 	border: 0;
 }
-.kakao_btn{
+.kakao_btn {
+	width: 600px;
+	height: 50px;
+	object-fit: none;
+	background-color: #FEE500;
+	border-radius: 8px;
 	margin-top: 10px;
-	background: #ffbb00 !important;
-	color: #282828 !important;
-	text-align: center;
-	border: 0;
+	vertical-align: middle;
+	cursor: pointer;
 }
 
 .login_pg > div > span {

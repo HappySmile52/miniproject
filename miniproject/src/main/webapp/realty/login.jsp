@@ -10,7 +10,7 @@
 	<meta charset="UTF-8">
 	<title>로그인</title>
 	<link rel="stylesheet" type="text/css" href="./css/index.css?v=1">
-	<link rel="stylesheet" type="text/css" href="./css/login.css?v=3">
+	<link rel="stylesheet" type="text/css" href="./css/login.css?v=5">
 	<style>
 	.box {
 		width: 800px;
@@ -35,7 +35,7 @@
 			<img src="./ico/password.svg" class="pw_eye" title="비밀번호 보기" onclick="pw_toggle()">
 		</div>
 		<div><input type="submit" value="로그인"></div>
-		<div><input type="button" value="카카오로그인" class="kakao_btn"></div>
+		<div><img src="./ico/kakao_login_kr_xlarge.svg" alt="카카오 로그인" class="kakao_btn"></div>
 		<div>
 			<span><label onclick="location.href='./member_join.do'">회원가입</label></span>
 			<span><label onclick="location.href='./email_search.do'">이메일 찾기</label></span>
