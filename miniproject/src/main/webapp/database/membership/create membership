@@ -1,7 +1,7 @@
 create table membership(
 midx int unsigned auto_increment comment '자동증가값',
 memail varchar(80) not null comment '이메일',
-mpass varchar(50) not null comment '패스워드',
+mpass varchar(100) not null comment '패스워드',
 mname varchar(30) not null comment '담당자 이름',
 mtel varchar(11) not null comment '전화번호',
 mag1 enum('Y','N') not null default 'Y' comment '만 14세 약관 동의',
