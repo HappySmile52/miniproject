@@ -1,6 +1,7 @@
 <%@ page import="java.util.Date"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
+<%@ taglib prefix="cr" uri="http://java.sun.com/jsp/jstl/core" %>
 <%
 	Date today = new Date();
 %>
@@ -29,7 +30,17 @@
 <form id="f" method="post" action="./member_joinok.do">
 	<p>이메일로 회원가입</p>
 	<div>
-		<a>이메일</a> <input type="text" name="memail" placeholder=" 이메일 주소를 입력해주세요." autocomplete="none" style="width:400px; float:left;"> <button type="button" name="memail_ch" class="mail_btn" onclick="emch()">중복체크</button>
+		<a>이메일</a>
+		<cr:choose>
+			<cr:when test="${not empty sessionScope.kakao_email}">
+				<input type="text" name="memail" value="${sessionScope.kakao_email}" readonly style="width:400px; float:left;">
+				<button type="button" name="memail_ch" class="mail_btn" value="Y" disabled>카카오 인증</button>
+			</cr:when>
+			<cr:otherwise>
+				<input type="text" name="memail" placeholder=" 이메일 주소를 입력해주세요." autocomplete="none" style="width:400px; float:left;">
+				<button type="button" name="memail_ch" class="mail_btn" onclick="emch()">중복체크</button>
+			</cr:otherwise>
+		</cr:choose>
 	</div>
 	<div>
 		<a>비밀번호</a> <input type="password" name="mpass" maxlength="16" placeholder=" 10~16자(영문,숫자,특수 문자 조합)로 입력해주세요." autocomplete="none">
@@ -38,7 +49,7 @@
 		<a>비밀번호 확인</a> <input type="password" name="mpass2" placeholder=" 비밀번호를 다시 한 번 입력해주세요." autocomplete="none">
 	</div>
 	<div>
-		<a>이름</a> <input type="text" name="mname" placeholder=" 이름을 입력해주세요." autocomplete="none">
+		<a>이름</a> <input type="text" name="mname" placeholder=" 이름을 입력해주세요." value="${sessionScope.kakao_name}" autocomplete="none">
 	</div>
 	<div>
 		<a>휴대폰번호</a> <input type="text" name="mtel" maxlength="11" placeholder=" -없이 숫자만 입력해주세요." autocomplete="none">

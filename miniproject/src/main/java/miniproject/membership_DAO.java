@@ -97,4 +97,18 @@ public class membership_DAO implements membership_mapper {
 		
 		return result;
 	}
+	
+	@Override
+	public membership_DTO select_mem_email(String memail) {	// 이메일로 회원 조회 (카카오 로그인)
+		membership_DTO result = null;
+		
+		try {
+			result = this.st.selectOne("select_mem_email", memail);
+		}
+		catch (Exception e) {
+			System.out.println(e);
+		}
+		
+		return result;
+	}
 }

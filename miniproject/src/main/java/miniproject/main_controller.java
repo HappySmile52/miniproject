@@ -1,7 +1,14 @@
 package miniproject;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.PrintWriter;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +18,7 @@ import javax.servlet.ServletResponse;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
+import org.json.JSONObject;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,6 +46,11 @@ public class main_controller {
 	
 	@Resource(name="reservation_DAO")
 	public reservation_DAO reserve_dao;
+	
+	// 카카오 로그인 설정
+	private final String KAKAO_REST_KEY = "b5a2f4f5a5bf678416c41fb0aa12233e";
+	private final String KAKAO_SECRET = "FacgNwRoNSMbwzggHzSU8cVg5HkKp2rb";
+	private final String KAKAO_REDIRECT = "http://localhost:8080/miniproject/realty/kakao_login.do";
 	
 	PrintWriter pw = null;
 	
@@ -101,12 +114,19 @@ public class main_controller {
 	
 	// 회원가입
 	@PostMapping("realty/member_joinok.do")
-	public String member_joinok(membership_DTO dto, ServletResponse res) {
+	public String member_joinok(membership_DTO dto, HttpSession session, ServletResponse res) {
 		res.setContentType("text/html; charset=utf-8");
 		
 		// 마케팅 수신 동의 미선택 시 -> N
 		if(dto.getMag4() == null) {
 			dto.setMag4("N");
+		}
+		
+		// 카카오 가입이면 이메일은 카카오에서 받은 값으로 고정 (화면에서 바꿔 보내도 무시)
+		String kakao_email = (String)session.getAttribute("kakao_email");
+		
+		if(kakao_email != null) {
+			dto.setMemail(kakao_email);
 		}
 		
 		try {
@@ -115,7 +135,19 @@ public class main_controller {
 			int result = this.mem_dao.insert_mem(dto);
 			
 			if(result > 0) {
-				this.pw.write("<script>alert('회원가입이 완료되었습니다.'); location.href='./login.do';</script>");
+				if(kakao_email != null) {	// 카카오 가입 -> 바로 로그인
+					session.removeAttribute("kakao_email");
+					session.removeAttribute("kakao_name");
+					session.setAttribute("memail", dto.getMemail());
+					session.setAttribute("mname", dto.getMname());
+					session.setAttribute("mtel", dto.getMtel());
+					
+					this.pw.write("<script>alert('회원가입이 완료되었습니다.'); location.href='./index.do';</script>");
+					
+				}
+				else {
+					this.pw.write("<script>alert('회원가입이 완료되었습니다.'); location.href='./login.do';</script>");
+				}
 			}
 			else {
 				this.pw.write("<script>alert('회원가입에 실패했습니다. 다시 시도해주세요.'); history.go(-1);</script>");
@@ -176,6 +208,119 @@ public class main_controller {
 		}
 		
 		return null;
+	}
+	
+	// 카카오 로그인 시작 -> 카카오 로그인 화면으로 이동
+	@GetMapping("/realty/kakao_start.do")
+	public String kakao_start() throws Exception {
+		String url = "https://kauth.kakao.com/oauth/authorize"
+				+ "?client_id=" + KAKAO_REST_KEY
+				+ "&redirect_uri=" + URLEncoder.encode(KAKAO_REDIRECT, "UTF-8")
+				+ "&response_type=code";
+		
+		return "redirect:" + url;
+	}
+	
+	// 카카오 로그인 처리 (카카오가 code를 붙여서 이 주소로 돌려보냄)
+	@GetMapping("/realty/kakao_login.do")
+	public String kakao_login(@RequestParam(name = "code", defaultValue = "") String code,
+			@RequestParam(name = "error", defaultValue = "") String error,
+			HttpSession session, ServletResponse res) {
+		res.setContentType("text/html;charset=utf-8");
+		
+		try {
+			this.pw = res.getWriter();
+			
+			// 사용자가 동의 화면에서 취소한 경우
+			if(!error.equals("") || code.equals("")) {
+				this.pw.write("<script>alert('카카오 로그인이 취소되었습니다.'); location.href='./login.do';</script>");
+				
+				return null;
+			}
+			
+			// 1. 인가 코드 -> 액세스 토큰
+			String token_body = "grant_type=authorization_code"
+					+ "&client_id=" + KAKAO_REST_KEY
+					+ "&redirect_uri=" + URLEncoder.encode(KAKAO_REDIRECT, "UTF-8")
+					+ "&code=" + code;
+			
+			if(!KAKAO_SECRET.equals("")) {
+				token_body += "&client_secret=" + KAKAO_SECRET;
+			}
+			
+			String token_json = this.kakao_http("https://kauth.kakao.com/oauth/token", null, token_body);
+			String access_token = new JSONObject(token_json).getString("access_token");
+			
+			// 2. 액세스 토큰 -> 카카오 회원정보 (이메일, 닉네임)
+			String user_json = this.kakao_http("https://kapi.kakao.com/v2/user/me", access_token, null);
+			JSONObject account = new JSONObject(user_json).getJSONObject("kakao_account");
+			String kemail = account.optString("email", "");
+			JSONObject profile = account.optJSONObject("profile");
+			String kname = (profile != null) ? profile.optString("nickname", "") : "";
+			
+			if(kemail.equals("")) {	// 이메일 동의를 안 한 경우
+				this.pw.write("<script>alert('카카오계정 이메일 제공에 동의해야 로그인할 수 있습니다.'); location.href='./login.do';</script>");
+				
+				return null;
+			}
+			
+			// 3. 회원인지 확인
+			membership_DTO member = this.mem_dao.select_mem_email(kemail);
+			
+			if(member != null) {	// 기존 회원 -> 바로 로그인
+				session.setAttribute("memail", member.getMemail());
+				session.setAttribute("mname", member.getMname());
+				session.setAttribute("mtel", member.getMtel());
+				this.pw.write("<script>alert('" + member.getMname() + "님 환영합니다.'); location.href='./index.do';</script>");
+			}
+			else {	// 신규 -> 회원가입 화면으로 (카카오 정보 세션에 임시 저장)
+				session.setAttribute("kakao_email", kemail);
+				session.setAttribute("kakao_name", kname);
+				this.pw.write("<script>alert('카카오 회원정보를 확인했습니다. 추가 정보를 입력해 가입을 완료해주세요.'); location.href='./member_join.do';</script>");
+			}
+		}
+		catch (Exception e) {
+			System.out.println(e);
+			this.pw.write("<script>alert('카카오 로그인 중 오류가 발생했습니다.'); location.href='./login.do';</script>");
+		}
+		
+		return null;
+	}
+	
+	// 카카오 API 요청 공통 함수 (token이 있으면 GET + 인증헤더, body가 있으면 POST)
+	private String kakao_http(String url, String token, String body) throws Exception {
+		HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+		conn.setRequestMethod(body != null ? "POST" : "GET");
+		conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=utf-8");
+		
+		if(token != null) {
+			conn.setRequestProperty("Authorization", "Bearer " + token);
+		}
+		
+		if(body != null) {
+			conn.setDoOutput(true);
+			OutputStream os = conn.getOutputStream();
+			os.write(body.getBytes("UTF-8"));
+			os.close();
+		}
+		
+		int status = conn.getResponseCode();
+		InputStream is = (status < 400) ? conn.getInputStream() : conn.getErrorStream();
+		BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+		StringBuilder sb = new StringBuilder();
+		String line;
+		
+		while((line = br.readLine()) != null) {
+			sb.append(line);
+		}
+		
+		br.close();
+		
+		if(status >= 400) {	// 카카오 에러 내용을 콘솔에서 볼 수 있게
+			throw new Exception("카카오 API 오류 (" + status + ") : " + sb.toString());
+		}
+		
+		return sb.toString();
 	}
 	
 	// 이메일 찾기 화면

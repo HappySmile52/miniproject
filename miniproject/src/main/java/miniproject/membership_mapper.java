@@ -19,4 +19,6 @@ public interface membership_mapper {
 	public String passwd_search(membership_DTO dto);	// 비밀번호 찾기 (회원 확인)
 	
 	public int passwd_update(membership_DTO dto);	// 비밀번호 변경
+	
+	public membership_DTO select_mem_email(String memail);	// 이메일로 회원 조회 (카카오 로그인)
 }

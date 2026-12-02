@@ -35,4 +35,9 @@ select memail from membership where memail=#{memail} and mtel=#{mtel}
 update membership set mpass=#{mpass} where memail=#{memail}
 </update>
 
+<!-- membership 이메일로 회원 조회 (카카오 로그인) -->
+<select id="select_mem_email" resultType="membershipdto" parameterType="String">
+select * from membership where memail=#{memail}
+</select>
+
 </mapper>
