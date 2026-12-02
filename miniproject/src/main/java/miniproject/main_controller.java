@@ -273,6 +273,13 @@ public class main_controller {
 				return null;
 			}
 			
+			// 인증되지 않은 카카오 이메일은 사용 불가 (남의 이메일로 로그인하는 것을 방지)
+			if(!account.optBoolean("is_email_verified", false) || !account.optBoolean("is_email_valid", false)) {
+				this.pw.write("<script>alert('카카오계정 이메일 인증이 완료되지 않았습니다. 카카오계정에서 이메일 인증 후 다시 시도해주세요.'); location.href='./login.do';</script>");
+				
+				return null;
+			}
+			
 			// 3. 회원인지 확인
 			membership_DTO member = this.mem_dao.select_mem_email(kemail);
 			
