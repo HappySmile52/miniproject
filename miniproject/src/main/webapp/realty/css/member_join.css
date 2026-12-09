@@ -43,6 +43,13 @@ form > div > input {
 	border:1px solid #ccc;
 }
 
+/* 회원가입 입력칸 안쪽 여백 */
+form > div > input[type="text"],
+form > div > input[type="password"] {
+	padding-left: 15px;
+	box-sizing: border-box;
+}
+
 form > div > input[type="checkbox"]{
 	width:25px;
 	height:25px;
@@ -183,20 +190,3 @@ div > input[type="button"]{
 	border-color: #ff6600;
 	margin-top:70px;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
