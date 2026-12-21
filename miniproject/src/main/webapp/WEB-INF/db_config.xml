@@ -30,6 +30,14 @@
 		<property name="url" value="jdbc:mysql://localhost:3306/mini"/>
 		<property name="username" value="personal"/>
 		<property name="password" value="130613"/>
+		
+		<!-- 끊어진 연결 방지 : 꺼내 쓰기 전에 살아 있는지 확인 -->
+		<property name="validationQuery" value="SELECT 1"/>
+		<property name="testOnBorrow" value="true"/>
+		
+		<!-- 놀고 있는 연결도 주기적으로 검사 (30분마다) -->
+		<property name="testWhileIdle" value="true"/>
+		<property name="timeBetweenEvictionRunsMillis" value="1800000"/>
 	</bean>
 	
 	<!-- Mybatis 구조의 DB 활용 -->
